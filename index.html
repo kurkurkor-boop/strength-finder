@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>強み発掘アニマル診断 - 本気の自己分析</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* 絵文字の影 */
+    .icon-shadow { text-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+
+    /* 最低限の印刷設定（用紙サイズと背景色の強制のみ） */
+    @media print {
+      @page { size: A4 portrait; margin: 10mm; }
+      body {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-50 to-blue-100 min-h-screen font-sans text-gray-800 print:bg-white print:min-h-0">
+  <div id="app"></div>
+
+  <script>
+    // --- 1. 動物の定義 ---
+    const ANIMALS = {
+      WOLF: { 
+        name: "オオカミ", role: "孤高の戦略的開拓者", emoji: "🐺",
+        desc: "圧倒的な推進力と合理性で道を切り拓くリーダー。感情に流されず、目標達成への最短距離を駆け抜けます。", 
+        detail: "【エビデンスに基づく詳細分析】<br>■ <strong>基礎性格（ビッグファイブ）：</strong>「誠実性（達成志向）」が極めて高く、目標に対する執着心を持ちます。対人関係では合理性を優先するため、冷徹に見られることもありますが、揺るぎない芯の強さがあります。<br>■ <strong>行動特性（RIASEC）：</strong>「企業的（E）」領域が突出。組織のトップに立ち、リスクを取って利益や成果を追求する環境で最も輝きます。<br>■ <strong>突出した強み（VIA-IS）：</strong>「リーダーシップ」「勇敢さ」。困難な状況でも逃げずに決断を下す力があります。",
+        matches: [
+          { rank: 1, name: "ミツバチ", reason: "あなたの描いた戦略を、完璧な実務能力で抜け漏れなく形にしてくれる最高の右腕になります。" },
+          { rank: 2, name: "フクロウ", reason: "あなたが意思決定する上で必要な客観的データと分析を提示し、リスクを最小化してくれます。" },
+          { rank: 3, name: "イルカ", reason: "合理性を追求するあまり生じやすいチーム内の摩擦を、高い共感力でフォローしてくれます。" }
+        ],
+        color: "rgba(79, 70, 229, 0.6)" 
+      },
+      DOLPHIN: { 
+        name: "イルカ", role: "共創のムードメーカー", emoji: "🐬",
+        desc: "高い共感力とコミュニケーション能力でチームを繋ぐ潤滑油。あなたがいるだけで場が明るくなり、協力体制が生まれます。", 
+        detail: "【エビデンスに基づく詳細分析】<br>■ <strong>基礎性格（ビッグファイブ）：</strong>「外向性」と「協調性」のスコアが非常に高く、他者との関わりの中でエネルギーを得るタイプです。他者の感情の機微に敏感で、チームの心理的安全性を高めます。<br>■ <strong>行動特性（RIASEC）：</strong>「社会的（S）」領域が適性。教育、支援、対人サービスなど、人と直接関わり成長を促す役割に向いています。<br>■ <strong>突出した強み（VIA-IS）：</strong>「社会的知性」「ユーモア」「親切心」。空気を読み、場を和ませる天才的なスキルを持っています。",
+        matches: [
+          { rank: 1, name: "オオカミ", reason: "あなたの優しさに欠けがちな「推進力」と「決断力」を補い、プロジェクトを力強く前へ進めてくれます。" },
+          { rank: 2, name: "ゾウ", reason: "同じく協調性が高いため、価値観が完全に一致し、ストレスのない穏やかな協力関係を築けます。" },
+          { rank: 3, name: "カメレオン", reason: "彼らの突拍子もないアイデアを、あなたが上手くチームに翻訳して伝えることで大きなイノベーションが起きます。" }
+        ],
+        color: "rgba(14, 165, 233, 0.6)" 
+      },
+      OWL: { 
+        name: "フクロウ", role: "深淵なるデータ探求者", emoji: "🦉",
+        desc: "論理と分析を愛する知の探求者。物事の本質を見抜き、誰も気づかない解決策をデータから導き出します。", 
+        detail: "【エビデンスに基づく詳細分析】<br>■ <strong>基礎性格（ビッグファイブ）：</strong>「開放性（知的好奇心）」と「誠実性」が高く、物事を表面で捉えず深く掘り下げる探求心を持っています。感情論を排し、客観的な事実をベースに思考します。<br>■ <strong>行動特性（RIASEC）：</strong>「研究的（I）」領域が突出。複雑な問題を分析し、専門的な知識を活用して理論を構築するアナリストや専門職が天職です。<br>■ <strong>突出した強み（VIA-IS）：</strong>「知的柔軟性（批判的思考）」「向学心」。バイアスにとらわれず、多角的に物事を見極める力があります。",
+        matches: [
+          { rank: 1, name: "タカ", reason: "あなたの緻密なデータ分析を、経営的な大局観と結びつけて大きな戦略へと昇華してくれます。" },
+          { rank: 2, name: "オオカミ", reason: "あなたの分析結果を絶対的な根拠として、恐れずに実行へと移す突破力を持っています。" },
+          { rank: 3, name: "ビーバー", reason: "あなたが立てた仮説や理論を、実際に手を動かしてプロトタイプとして具現化してくれます。" }
+        ],
+        color: "rgba(139, 92, 246, 0.6)" 
+      },
+      BEE: { 
+        name: "ミツバチ", role: "完璧主義の献身者", emoji: "🐝",
+        desc: "高い計画性と協調性で、組織の土台を支える実務のプロ。与えられた役割を確実に、そして完璧にこなします。", 
+        detail: "【エビデンスに基づく詳細分析】<br>■ <strong>基礎性格（ビッグファイブ）：</strong>「誠実性（秩序・義務感）」が最も高く、ルールや期限を厳守します。「協調性」も高いため、独りよがりにならず、チームのために己のタスクを全うする縁の下の力持ちです。<br>■ <strong>行動特性（RIASEC）：</strong>「慣習的（C）」領域が適性。データ管理、経理、進行管理など、正確性と反復性が求められる環境で卓越した成果を出します。<br>■ <strong>突出した強み（VIA-IS）：</strong>「忍耐力」「慎重さ」「チームワーク」。誰もが嫌がる地道な作業でも、質を落とさず完遂できます。",
+        matches: [
+          { rank: 1, name: "カメレオン", reason: "彼らの散らかりがちなアイデアを、あなたが現実的なタスクへと整理し、実現可能な形に落とし込めます。" },
+          { rank: 2, name: "オオカミ", reason: "トップダウンの強い指示に対しても、あなたが完璧な実務で応えることで最強の実行部隊となります。" },
+          { rank: 3, name: "イルカ", reason: "あなたがタスクに集中しすぎて疲弊した際、精神的なケアとモチベーションの維持を行ってくれます。" }
+        ],
+        color: "rgba(234, 179, 8, 0.6)" 
+      },
+      CHAMELEON: { 
+        name: "カメレオン", role: "変幻自在の表現者", emoji: "🦎",
+        desc: "豊かな想像力と柔軟性を持つクリエイター。常識にとらわれず、新しいアイデアや表現を次々と生み出します。", 
+        detail: "【エビデンスに基づく詳細分析】<br>■ <strong>基礎性格（ビッグファイブ）：</strong>「開放性（想像力・美的好奇心）」が圧倒的に高く、ルーティンや型にはまることを極端に嫌います。常に新しい刺激を求め、独自の視点で捉え直す能力に長けています。<br>■ <strong>行動特性（RIASEC）：</strong>「芸術的（A）」領域が突出。デザイン、企画、執筆など、自分なりの表現を通して自己実現を図る環境が最適です。<br>■ <strong>突出した強み（VIA-IS）：</strong>「創造性」「好奇心」「審美眼」。何もないゼロの状態から、人をあっと言わせるイチを生み出します。",
+        matches: [
+          { rank: 1, name: "ミツバチ", reason: "あなたのアイデア（風呂敷）を、現実的なスケジュールとタスクに落とし込んで畳んでくれる最高の相棒です。" },
+          { rank: 2, name: "タカ", reason: "あなたの奇抜なアイデアが「ビジネスとして成立するか」を俯瞰し、正しい方向へ導いてくれます。" },
+          { rank: 3, name: "ビーバー", reason: "あなたの頭の中にある漠然としたイメージを、職人技で実際の形やシステムに作り上げてくれます。" }
+        ],
+        color: "rgba(16, 185, 129, 0.6)" 
+      },
+      HAWK: { 
+        name: "タカ", role: "俯瞰する大局観", emoji: "🦅",
+        desc: "感情にブレず、常に全体を上空から見渡すマネージャー。ピンチの時ほど冷静に、的確な指示を出すことができます。", 
+        detail: "【エビデンスに基づく詳細分析】<br>■ <strong>基礎性格（ビッグファイブ）：</strong>「情緒安定性」と「誠実性」が高水準で両立しています。プレッシャーのかかる場面でもパニックにならず、一歩引いた視点から最適配分を考えることができます。<br>■ <strong>行動特性（RIASEC）：</strong>「企業的（E）」と「慣習的（C）」のハイブリッド。組織の仕組み作りや、全体最適を図る経営企画・マネジメント層に向いています。<br>■ <strong>突出した強み（VIA-IS）：</strong>「大局観」「公平性」「自己調整力」。個人の感情に流されず、組織全体にとっての「正解」を導き出します。",
+        matches: [
+          { rank: 1, name: "フクロウ", reason: "あなたのマネジメント判断を裏付けるための、緻密なデータ分析と論理的根拠を提供してくれます。" },
+          { rank: 2, name: "カメレオン", reason: "あなたが管理する組織に、停滞を打破するような斬新なアイデアと風穴をもたらしてくれます。" },
+          { rank: 3, name: "ゾウ", reason: "あなたが客観的に下した厳しい決定に対し、メンバーの感情的なケアを裏で行ってくれる重要なパートナーです。" }
+        ],
+        color: "rgba(225, 29, 72, 0.6)" 
+      },
+      ELEPHANT: { 
+        name: "ゾウ", role: "揺るぎない守護神", emoji: "🐘",
+        desc: "圧倒的な包容力と誠実さで人を守るメンター。チームの心理的安全性を担保し、長期的な信頼関係を築きます。", 
+        detail: "【エビデンスに基づく詳細分析】<br>■ <strong>基礎性格（ビッグファイブ）：</strong>「協調性」と「誠実性」が極めて高く、他者への深い思いやりと責任感を持ち合わせています。派手なパフォーマンスよりも、確実な信頼関係の構築を重んじます。<br>■ <strong>行動特性（RIASEC）：</strong>「社会的（S）」と「慣習的（C）」が適性。カスタマーサクセスや人事、医療・福祉など、長期的視野で人を支え育てる環境で輝きます。<br>■ <strong>突出した強み（VIA-IS）：</strong>「誠実さ」「寛容さ」「スピリチュアリティ（目的意識）」。ブレない倫理観で、組織の良心として機能します。",
+        matches: [
+          { rank: 1, name: "オオカミ", reason: "あなたが守りに徹する分、オオカミが外へ向かってガンガン攻めることで、組織として完璧な攻守のバランスが取れます。" },
+          { rank: 2, name: "イルカ", reason: "お互いに「人」を大切にする価値観が似ているため、阿吽の呼吸でチームの雰囲気を最高レベルに保てます。" },
+          { rank: 3, name: "タカ", reason: "あなたの優しさが「甘さ」に繋がらないよう、タカが客観的で公平な視点を提供し、組織を引き締めてくれます。" }
+        ],
+        color: "rgba(71, 85, 105, 0.6)" 
+      },
+      BEAVER: { 
+        name: "ビーバー", role: "黙々と創り上げる職人", emoji: "🦫",
+        desc: "興味のある分野に没頭し、圧倒的な質でモノを作る技術者。手を動かすことで最大の価値を発揮します。", 
+        detail: "【エビデンスに基づく詳細分析】<br>■ <strong>基礎性格（ビッグファイブ）：</strong>「誠実性（自己統制）」と「開放性（探求）」が高い職人肌。人付き合いよりも、自分の技術や専門性を磨き上げることに無上の喜びとエネルギーを感じます。<br>■ <strong>行動特性（RIASEC）：</strong>「現実的（R）」領域が突出。エンジニアリング、プログラミング、建築、モノづくりなど、道具や機械を使って具現化する仕事が天職です。<br>■ <strong>突出した強み（VIA-IS）：</strong>「忍耐力」「創造性」「熱意」。一度スイッチが入ると、寝食を忘れて圧倒的なクオリティのものを創り上げます。",
+        matches: [
+          { rank: 1, name: "イルカ", reason: "あなたが作る素晴らしいプロダクトの魅力を、対外的にわかりやすくアピールし、広めてくれる最高のPR担当になります。" },
+          { rank: 2, name: "カメレオン", reason: "カメレオンの突飛な発想を、あなたの確かな技術力で現実の世界に実装していくワクワクする関係です。" },
+          { rank: 3, name: "フクロウ", reason: "あなたがモノづくりをする上でぶつかる技術的な壁に対し、フクロウが理論的なアプローチで解決のヒントをくれます。" }
+        ],
+        color: "rgba(217, 119, 6, 0.6)" 
+      }
+    };
+
+    // --- 2. 質問データ ---
+    const QUESTIONS = [
+      { theme: "仕事の進め方", text: "全く未経験の新しいプロジェクトを任されました。最初のアクションは？", options: [
+        { text: "専門書やデータを徹底的に調べ、基礎から論理を構築する", scores: { C: 2, I: 2 } },
+        { text: "まずは思いつくままに手を動かし、試行錯誤しながら形にする", scores: { O: 2, Art: 2 } },
+        { text: "詳しい人や関係者をとにかく探し、直接話を聞きに行く", scores: { E: 2, S: 2 } },
+        { text: "最終ゴールと期限を確認し、逆算して無駄のない計画を立てる", scores: { C: 2, Con: 2 } }
+      ]},
+      { theme: "仕事の進め方", text: "チームの目標が未達のピンチです。あなたが取りやすい行動は？", options: [
+        { text: "リスクを取ってでも自分が先頭に立ち、強力に推進する", scores: { Ent: 2, E: 1 } },
+        { text: "ボトルネックを冷静に分析し、システムや戦略を練り直す", scores: { I: 2, N: 1 } },
+        { text: "落ち込むメンバーをケアし、全員が協力できる環境を整える", scores: { A: 2, S: 2 } },
+        { text: "既存のルールを無視してでも、誰も思いつかない奇策を提案する", scores: { O: 2, Art: 1 } }
+      ]},
+      { theme: "仕事の進め方", text: "会議で誰も意見を出さず、沈黙が続いています。どうしますか？", options: [
+        { text: "自分が場を仕切り、メンバーに順番に意見を求めていく", scores: { Ent: 2, E: 2 } },
+        { text: "突拍子もないアイデアを投げて、議論の起爆剤にする", scores: { O: 2, Art: 2 } },
+        { text: "相手が話しやすくなるよう、雑談やユーモアを交えて空気を和ませる", scores: { E: 2, A: 2 } },
+        { text: "これまでの経緯や事実をホワイトボードに整理し、論点を明確にする", scores: { C: 2, I: 2 } }
+      ]},
+      { theme: "仕事の進め方", text: "絶対にミスの許されない重要なルーティン作業を頼まれました。", options: [
+        { text: "手順書を完璧に守り、ダブルチェックをして正確にやり遂げる", scores: { C: 3, Con: 2 } },
+        { text: "どうすれば自動化・効率化できるか、ツールの導入や仕組み化を考える", scores: { R: 2, I: 2 } },
+        { text: "作業の意義や「誰の役に立つか」を意識してモチベーションを保つ", scores: { A: 2, S: 2 } },
+        { text: "BGMを変えたり時間を区切ったりして、ゲーム感覚で乗り切る", scores: { O: 2, E: 1 } }
+      ]},
+      { theme: "仕事の進め方", text: "大量のタスクを抱えてしまいました。どう処理しますか？", options: [
+        { text: "優先順位を厳密にマトリクス化し、上から順番に淡々とこなす", scores: { C: 2, Con: 2 } },
+        { text: "人に任せられるものは即座に交渉し、自分の負担を減らす", scores: { Ent: 2, E: 2 } },
+        { text: "全体の完成度を下げてでも、大局的な進行を優先する", scores: { N: 2, Ent: 1 } },
+        { text: "一つひとつのタスクの質にこだわり、納得いくまで丁寧に仕上げる", scores: { C: 2, R: 2 } }
+      ]},
+      { theme: "対人関係", text: "チーム内でAさんとBさんの意見が真っ向から対立しました。", options: [
+        { text: "感情論は排除し、どちらの案がデータ的に正しいか客観的に判定する", scores: { I: 2, N: 1 } },
+        { text: "両者の言い分を個別に聞き、お互いが納得できる折衷案を探る", scores: { A: 3, S: 2 } },
+        { text: "全く次元の違う「第3のアイデア」を出して対立自体を無効化する", scores: { O: 2, Art: 2 } },
+        { text: "チームの責任者として、自分が最終的な決断を下し従わせる", scores: { Ent: 3, E: 1 } }
+      ]},
+      { theme: "対人関係", text: "初対面の人ばかりのパーティや交流会に参加しました。", options: [
+        { text: "積極的に色々な人に話しかけ、人脈を広げようとする", scores: { E: 3, Ent: 2 } },
+        { text: "隅の方で全体を観察し、気の合いそうな少人数とだけ深く話す", scores: { I: 2, C: 1 } },
+        { text: "ぽつんとしている人を見つけて、優しく声をかける", scores: { A: 2, S: 2 } },
+        { text: "料理や内装、音楽など、空間のクリエイティブな部分を楽しむ", scores: { O: 2, Art: 2 } }
+      ]},
+      { theme: "対人関係", text: "後輩から「仕事がうまくいかない」と相談されました。", options: [
+        { text: "具体的な改善プロセスやフレームワークを論理的に教える", scores: { I: 2, C: 2 } },
+        { text: "まずは相手の感情に寄り添い、じっくりと話を聞いて共感する", scores: { A: 2, S: 3 } },
+        { text: "「自分も昔はそうだった」と笑い話にして、場を明るく励ます", scores: { E: 2, A: 1 } },
+        { text: "後輩の隠れた才能を見抜き、それに合った新しい役割を与える", scores: { Ent: 2, N: 1 } }
+      ]},
+      { theme: "対人関係", text: "あなたが最も「良いチーム」だと感じるのはどれ？", options: [
+        { text: "全員が高い専門性を持ち、プロとして自立しているチーム", scores: { I: 2, R: 2 } },
+        { text: "家族のように仲が良く、何でも本音で話し合えるチーム", scores: { A: 2, S: 2 } },
+        { text: "カリスマ的なリーダーの下で、一つの大きな目標に突き進むチーム", scores: { Ent: 2, Con: 2 } },
+        { text: "常に新しいアイデアが飛び交い、カオスだが刺激的なチーム", scores: { O: 3, Art: 2 } }
+      ]},
+      { theme: "対人関係", text: "自分の意見を否定された時、内面でどう感じやすいですか？", options: [
+        { text: "「なぜ否定されたのか」その論理的な根拠をすぐに知りたくなる", scores: { I: 2, C: 1 } },
+        { text: "一瞬ムッとするが、「相手の視点も一理ある」と全体を俯瞰して受け入れる", scores: { N: 3, O: 1 } },
+        { text: "自分が否定されたようで少し傷つくが、関係悪化を恐れて引き下がる", scores: { A: 2, Con: 1 } },
+        { text: "「じゃあこんなのはどう？」と、すぐに別のアイデアをぶつけ返す", scores: { O: 2, E: 2 } }
+      ]},
+      { theme: "興味・関心", text: "本屋に入って、最初に向かうコーナーはどこですか？", options: [
+        { text: "ビジネス・経済・マネジメント", scores: { Ent: 3, C: 1 } },
+        { text: "科学・歴史・専門書", scores: { I: 3, O: 1 } },
+        { text: "アート・デザイン・小説", scores: { Art: 3, O: 2 } },
+        { text: "心理学・エッセイ・自己啓発", scores: { S: 3, A: 1 } }
+      ]},
+      { theme: "興味・関心", text: "何かを新しく学ぶ時、どの方法が一番身につきますか？", options: [
+        { text: "人に教えたり、ディスカッションしたりしながら学ぶ", scores: { E: 2, S: 2 } },
+        { text: "体系化されたテキストを最初から最後まで順序立てて読む", scores: { C: 3, Con: 2 } },
+        { text: "とにかく現場に出て、手を動かしながら実践で覚える", scores: { R: 3, Ent: 1 } },
+        { text: "複数の異なる分野の知識を組み合わせて、独自の理論を作る", scores: { O: 2, I: 2 } }
+      ]},
+      { theme: "興味・関心", text: "あなたが最もワクワクする瞬間は？", options: [
+        { text: "自分の戦略が見事にハマり、大きな成果や競争に勝った時", scores: { Ent: 3, E: 1 } },
+        { text: "複雑なパズルが解けたように、物事の本質や真理を理解した時", scores: { I: 3, O: 1 } },
+        { text: "自分の作ったもので、誰かの心を大きく動かした時", scores: { Art: 3, O: 2 } },
+        { text: "チーム全員で苦労を乗り越え、一緒に喜びを分かち合った時", scores: { S: 3, A: 2 } }
+      ]},
+      { theme: "興味・関心", text: "自由に使える100万円と1ヶ月の休みがあったら？", options: [
+        { text: "資格取得や投資など、将来の自分のための資産形成に使う", scores: { C: 3, Con: 2 } },
+        { text: "行き先も決めず、見たことのない景色を求めて世界を放浪する", scores: { O: 3, Art: 1 } },
+        { text: "ボランティアや、大切な人たちをもてなすためのイベントに使う", scores: { A: 2, S: 3 } },
+        { text: "最新の機材や道具を買い揃え、ひたすら自分の趣味や研究に没頭する", scores: { R: 3, I: 2 } }
+      ]},
+      { theme: "興味・関心", text: "子どもの頃、どんな遊びが好きでしたか？", options: [
+        { text: "みんなを集めてルールを決め、リーダー役として遊ぶ", scores: { Ent: 3, E: 2 } },
+        { text: "プラモデルやブロックなど、黙々と何かを作り上げる", scores: { R: 3, C: 2 } },
+        { text: "図鑑を読んだり、虫や植物を観察したりする", scores: { I: 3, O: 1 } },
+        { text: "おままごとやごっこ遊びなど、想像力を使う遊び", scores: { Art: 3, A: 2 } }
+      ]},
+      { theme: "価値観", text: "大きな決断を迫られた時、何を最も重視しますか？", options: [
+        { text: "過去のデータや客観的な事実、合理的な根拠", scores: { I: 2, C: 2 } },
+        { text: "自分の直感や、「ワクワクするかどうか」のインスピレーション", scores: { O: 3, Art: 2 } },
+        { text: "その決断が、周りの人たちにどんな影響を与えるか", scores: { A: 2, S: 2 } },
+        { text: "多少のリスクがあっても、得られるリターンや成長が大きいか", scores: { Ent: 3, E: 1 } }
+      ]},
+      { theme: "価値観", text: "強いストレスを感じるのはどんな環境ですか？", options: [
+        { text: "ルールやマニュアルにガチガチに縛られ、自由がない環境", scores: { O: 2, Art: 2 } },
+        { text: "非論理的な決定がまかり通り、感情論で物事が進む環境", scores: { I: 3, C: 1 } },
+        { text: "常に競争させられ、他者を蹴落とさなければならない環境", scores: { A: 3, S: 2 } },
+        { text: "自分の裁量権がなく、他人の指示にただ従うだけの環境", scores: { Ent: 3, R: 1 } }
+      ]},
+      { theme: "価値観", text: "休日の過ごし方で、最もエネルギーが回復するのは？", options: [
+        { text: "一人で部屋にこもり、誰とも話さず静かに過ごす", scores: { I: 2, N: 1 } },
+        { text: "友人や家族と出かけ、ワイワイ賑やかに過ごす", scores: { E: 3, S: 2 } },
+        { text: "部屋の掃除やタスクの整理をして、環境を完璧に整える", scores: { C: 3, Con: 2 } },
+        { text: "大自然の中に出かけたり、サウナやスポーツで体を動かす", scores: { R: 3, N: 2 } }
+      ]},
+      { theme: "価値観", text: "座右の銘にするなら、どれが一番しっくりきますか？", options: [
+        { text: "「我思う、ゆえに我あり」（探求と論理）", scores: { I: 3, O: 1 } },
+        { text: "「一期一会」（人との繋がり）", scores: { A: 2, S: 3 } },
+        { text: "「為せば成る」（実行と挑戦）", scores: { Ent: 3, E: 2 } },
+        { text: "「温故知新」（伝統と確実性）", scores: { Con: 3, C: 2 } }
+      ]},
+      { theme: "総括", text: "最後に。あなたが自分の人生で一番大切にしたい「強み」は？", options: [
+        { text: "どんな困難も突破する「行動力とリーダーシップ」", scores: { Ent: 5, E: 3 } },
+        { text: "誰も思いつかないものを生み出す「創造力と独自性」", scores: { O: 5, Art: 5 } },
+        { text: "物事の真理を見抜く「分析力と探求心」", scores: { I: 5, C: 3 } },
+        { text: "周りの人を笑顔にする「共感力と優しさ」", scores: { A: 5, S: 5 } }
+      ]}
+    ];
+
+    let started = false;
+    let currentStep = 0;
+    let isFinished = false;
+    let scores = { O: 0, C: 0, E: 0, A: 0, N: 0, R: 0, I: 0, Art: 0, S: 0, Ent: 0, Con: 0 };
+    let resultAnimal = null;
+
+    const appDiv = document.getElementById('app');
+
+    function getAnimalByName(name) {
+      return Object.values(ANIMALS).find(a => a.name === name);
+    }
+
+    function render() {
+      if (!started) {
+        appDiv.innerHTML = `
+          <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-3xl shadow-2xl p-10 max-w-lg w-full text-center border-t-8 border-indigo-500">
+              <div class="text-6xl mb-4 icon-shadow">🦁✨</div>
+              <h1 class="text-4xl font-extrabold text-indigo-900 mb-4 tracking-tight">強み発掘<br/>アニマル診断</h1>
+              <p class="text-gray-500 mb-8 leading-relaxed">全20問の行動選択から、<br/>あなたの隠れた才能を精密に分析し、<br/>8種類の動物タイプから最適な武器を見つけます。</p>
+              <button id="start-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-8 rounded-2xl transition-all shadow-lg transform hover:-translate-y-1 text-lg">診断をスタートする</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('start-btn').onclick = () => { started = true; render(); };
+        return;
+      }
+
+      if (!isFinished) {
+        const currentQ = QUESTIONS[currentStep];
+        const progress = (currentStep / QUESTIONS.length) * 100;
+        
+        let optionsHtml = '';
+        currentQ.options.forEach((opt, idx) => {
+          optionsHtml += `<button class="option-btn w-full text-left p-5 border-2 border-indigo-50 rounded-xl hover:border-indigo-400 hover:bg-indigo-50 transition-all font-medium text-gray-700" data-idx="${idx}">${opt.text}</button>`;
+        });
+
+        appDiv.innerHTML = `
+          <div class="max-w-2xl mx-auto p-4 pt-12 min-h-screen">
+            <div class="w-full bg-gray-200 rounded-full h-3 mb-8">
+              <div class="bg-indigo-600 h-3 rounded-full transition-all duration-300" style="width: ${progress}%"></div>
+            </div>
+            <div class="bg-white rounded-3xl shadow-lg p-6 md:p-10 border-t-8 border-indigo-500">
+              <div class="inline-block bg-indigo-100 text-indigo-800 text-xs px-3 py-1 rounded-full font-semibold mb-4">
+                テーマ：${currentQ.theme} (${currentStep + 1} / ${QUESTIONS.length})
+              </div>
+              <h2 class="text-xl md:text-2xl font-bold text-gray-800 mb-8 leading-relaxed">${currentQ.text}</h2>
+              <div class="space-y-4">${optionsHtml}</div>
+            </div>
+          </div>
+        `;
+
+        const btns = document.querySelectorAll('.option-btn');
+        btns.forEach(btn => {
+          btn.onclick = (e) => {
+            handleAnswer(currentQ.options[e.currentTarget.getAttribute('data-idx')].scores);
+          };
+        });
+        return;
+      }
+
+      // --- 結果画面 ---
+      let matchesHtmlScreen = ''; 
+      let matchesHtmlPrint = '';  
+      resultAnimal.matches.forEach(match => {
+        const matchAnimalData = getAnimalByName(match.name);
+        
+        // 画面用のリッチな相性リスト
+        matchesHtmlScreen += `
+          <div class="flex flex-col md:flex-row items-start md:items-center bg-white p-5 rounded-2xl shadow-sm border border-gray-100 mb-4 transition-transform hover:scale-[1.01]">
+            <div class="flex-shrink-0 bg-gradient-to-br from-indigo-100 to-white text-indigo-800 rounded-2xl w-16 h-16 flex flex-col items-center justify-center mb-3 md:mb-0 md:mr-4 shadow-sm border-2 border-indigo-50">
+              <span class="text-3xl icon-shadow">${matchAnimalData.emoji}</span>
+              <span class="text-xs font-bold mt-1 bg-indigo-200 px-2 rounded-full text-indigo-800">${match.rank}位</span>
+            </div>
+            <div>
+              <h4 class="font-bold text-gray-800 text-xl flex items-center">
+                ${match.name} <span class="ml-2 text-sm font-normal text-gray-500">との相性</span>
+              </h4>
+              <p class="text-sm text-gray-600 mt-2 leading-relaxed">${match.reason}</p>
+            </div>
+          </div>
+        `;
+
+        // 【修正】印刷用の相性リスト：ご指摘の通り「上下の余白(py)を少し狭く」して全体を引き上げました
+        matchesHtmlPrint += `
+          <div class="flex items-center border-b border-dashed border-gray-300 py-2.5 mb-1.5">
+            <div class="w-12 h-12 rounded-full bg-gray-50 border border-gray-200 flex flex-col items-center justify-center mr-4 flex-shrink-0 shadow-sm">
+              <span class="text-2xl leading-none icon-shadow">${matchAnimalData.emoji}</span>
+              <span class="text-[10px] font-bold text-gray-600 mt-1">${match.rank}位</span>
+            </div>
+            <div>
+              <h4 class="font-bold text-gray-800 text-sm mb-1">${match.name}</h4>
+              <p class="text-xs text-gray-600 leading-relaxed m-0">${match.reason}</p>
+            </div>
+          </div>
+        `;
+      });
+
+      appDiv.innerHTML = `
+        <div class="max-w-4xl mx-auto print:max-w-full p-4 print:p-0 pt-10 pb-20 print:pt-0 print:pb-0 min-h-screen print:min-h-0">
+          <div class="bg-white rounded-[2rem] print:rounded-none shadow-2xl print:shadow-none overflow-hidden print:overflow-visible">
+            
+            <div class="bg-gradient-to-b from-indigo-900 to-indigo-800 pt-16 pb-12 px-10 text-center text-white relative overflow-hidden print:hidden">
+              <div class="relative z-10 mx-auto w-40 h-40 bg-white/10 rounded-full flex items-center justify-center mb-6 shadow-xl backdrop-blur-sm border-4 border-white/20">
+                <span class="text-8xl icon-shadow">${resultAnimal.emoji}</span>
+              </div>
+              <p class="text-indigo-200 font-semibold mb-2 tracking-widest relative z-10">ANALYSIS RESULT</p>
+              <h2 class="text-5xl font-black mb-4 relative z-10">${resultAnimal.name}</h2>
+              <p class="text-xl text-indigo-100 font-medium relative z-10">${resultAnimal.role}</p>
+            </div>
+
+            <div class="hidden print:block text-center border-b-2 border-gray-800 pb-6 mb-6 mt-8 mx-8">
+              <div class="text-6xl mb-2">${resultAnimal.emoji}</div>
+              <p class="text-xs text-gray-500 font-bold tracking-widest mb-1">ANALYSIS RESULT</p>
+              <h2 class="text-3xl font-black text-gray-900 mb-1">${resultAnimal.name}</h2>
+              <p class="text-sm text-gray-700 font-bold">${resultAnimal.role}</p>
+            </div>
+            
+            <div class="p-8 md:p-12 print:px-8 print:py-6 text-center border-b border-gray-100 print:border-none bg-indigo-50/50 print:bg-transparent">
+              <p class="text-xl print:text-sm text-gray-700 leading-loose print:leading-relaxed font-medium print:font-bold">${resultAnimal.desc}</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 print:grid-cols-2 gap-8 print:gap-4 p-8 md:p-12 print:px-8 print:py-4 bg-slate-50 print:bg-transparent border-b border-gray-100 print:border-none print:mb-4">
+              <div class="bg-white print:bg-transparent p-6 print:p-0 rounded-3xl print:rounded-none shadow-sm print:shadow-none flex flex-col">
+                <h3 class="text-center font-bold text-gray-700 mb-4 print:mb-6 print:text-base flex items-center justify-center"><span class="text-2xl print:text-xl mr-2">🧠</span>基礎性格（Big Five）</h3>
+                <div class="w-full mx-auto relative h-64 print:h-[280px]">
+                  <canvas id="chart1"></canvas>
+                </div>
+              </div>
+              <div class="bg-white print:bg-transparent p-6 print:p-0 rounded-3xl print:rounded-none shadow-sm print:shadow-none flex flex-col">
+                <h3 class="text-center font-bold text-gray-700 mb-4 print:mb-6 print:text-base flex items-center justify-center"><span class="text-2xl print:text-xl mr-2">💼</span>ワークスタイル適性</h3>
+                <div class="w-full mx-auto relative h-64 print:h-[280px]">
+                  <canvas id="chart2"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-col print:flex-row print:gap-10 print:px-8 print:pb-4 print:pt-0">
+              
+              <div class="p-8 md:p-12 print:p-0 border-b border-gray-100 print:border-none print:w-1/2">
+                <h3 class="text-2xl print:text-lg font-bold text-indigo-900 mb-6 print:mb-4 flex items-center print:border-b-2 print:border-gray-200 print:pb-2">
+                  <span class="text-3xl print:text-xl mr-3 print:mr-2">🧐</span>詳細な分析レポート
+                </h3>
+                <div class="bg-indigo-50 print:bg-transparent rounded-3xl print:rounded-none p-8 print:p-0 text-gray-700 print:text-gray-800 leading-relaxed print:leading-relaxed space-y-5 print:space-y-4 print:text-sm">
+                  ${resultAnimal.detail}
+                </div>
+              </div>
+
+              <div class="p-8 md:p-12 print:p-0 bg-slate-50 print:bg-transparent border-b border-gray-100 print:border-none print:w-1/2">
+                <h3 class="text-2xl print:text-lg font-bold text-indigo-900 mb-6 print:mb-4 flex items-center print:border-b-2 print:border-gray-200 print:pb-2">
+                  <span class="text-3xl print:text-xl mr-3 print:mr-2">🤝</span>ビジネス相性トップ3
+                </h3>
+                <p class="text-gray-500 mb-8 print:hidden">あなたの強みを引き出し、弱点を補ってくれる最高のパートナーです。</p>
+                
+                <div class="space-y-2 print:hidden">
+                  ${matchesHtmlScreen}
+                </div>
+                <div class="hidden print:block">
+                  ${matchesHtmlPrint}
+                </div>
+              </div>
+            </div>
+
+            <div class="p-10 text-center flex flex-col md:flex-row justify-center items-center gap-4 print:hidden">
+              <button onclick="window.print()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-10 rounded-full transition-all shadow hover:shadow-md text-lg flex items-center">
+                <span class="text-2xl mr-2">📄</span>結果をPDF保存・印刷
+              </button>
+              <button id="restart-btn" class="bg-white border-2 border-gray-200 hover:bg-gray-50 text-gray-800 font-bold py-4 px-10 rounded-full transition-all shadow hover:shadow-md text-lg">
+                もう一度診断する
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('restart-btn').onclick = () => location.reload();
+      renderCharts();
+    }
+
+    function handleAnswer(optionScores) {
+      for (let key in optionScores) { scores[key] += optionScores[key]; }
+      if (currentStep + 1 < QUESTIONS.length) {
+        currentStep++; render();
+      } else {
+        calculateResult(); isFinished = true; render();
+      }
+    }
+
+    function calculateResult() {
+      const results = [
+        { type: ANIMALS.WOLF, score: scores.Ent + scores.C },
+        { type: ANIMALS.DOLPHIN, score: scores.S + scores.E + scores.A },
+        { type: ANIMALS.OWL, score: scores.I + scores.C },
+        { type: ANIMALS.BEE, score: scores.Con + scores.A },
+        { type: ANIMALS.CHAMELEON, score: scores.Art + scores.O },
+        { type: ANIMALS.HAWK, score: scores.Ent + scores.N },
+        { type: ANIMALS.ELEPHANT, score: scores.S + scores.C + scores.A },
+        { type: ANIMALS.BEAVER, score: scores.R + scores.C }
+      ];
+      results.sort((a, b) => b.score - a.score);
+      resultAnimal = results[0].type;
+    }
+
+    function renderCharts() {
+      const getCommonOptions = (padLeftRight) => ({
+        responsive: true,
+        maintainAspectRatio: false, 
+        layout: { padding: { top: 20, bottom: 20, left: padLeftRight, right: padLeftRight } },
+        scales: { 
+          r: { 
+            min: 0, max: 25, ticks: { stepSize: 5, display: false },
+            pointLabels: { font: { size: 12, weight: 'bold' }, color: '#4b5563' }
+          } 
+        },
+        plugins: { legend: { display: false } },
+        animation: false
+      });
+
+      const ctx1 = document.getElementById('chart1').getContext('2d');
+      new Chart(ctx1, {
+        type: 'radar',
+        data: {
+          labels: [['開放性', '(創造)'], ['誠実性', '(計画)'], ['外向性', '(発信)'], ['協調性', '(共感)'], ['情緒安定', '(冷静)']],
+          datasets: [{
+            data: [scores.O, scores.C, scores.E, scores.A, scores.N],
+            backgroundColor: 'rgba(99, 102, 241, 0.5)', borderColor: 'rgba(99, 102, 241, 1)',
+            borderWidth: 3, pointBackgroundColor: 'rgba(99, 102, 241, 1)', pointRadius: 4
+          }]
+        },
+        options: getCommonOptions(10)
+      });
+
+      const ctx2 = document.getElementById('chart2').getContext('2d');
+      new Chart(ctx2, {
+        type: 'radar',
+        data: {
+          labels: [['現実的', '(R)'], ['研究的', '(I)'], ['芸術的', '(A)'], ['社会的', '(S)'], ['企業的', '(E)'], ['慣習的', '(C)']],
+          datasets: [{
+            data: [scores.R, scores.I, scores.Art, scores.S, scores.Ent, scores.Con],
+            backgroundColor: 'rgba(56, 189, 248, 0.4)', borderColor: 'rgba(56, 189, 248, 1)',
+            borderWidth: 3, pointBackgroundColor: 'rgba(56, 189, 248, 1)', pointRadius: 4
+          }]
+        },
+        options: getCommonOptions(22)
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
